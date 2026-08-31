@@ -1,0 +1,16 @@
+{
+  "modo": "roteiro",
+  "descricao": "O dia ruim do fornecedor, declarado passo a passo. Serve de teste de regressao.",
+  "roteiro": [
+    {"tipo": "ok"},
+    {"tipo": "latencia", "ms": 400},
+    {"tipo": "limite_429", "retry_after": 1},
+    {"tipo": "ok"},
+    {"tipo": "erro_500"},
+    {"tipo": "ok"},
+    {"tipo": "truncada"},
+    {"tipo": "ok"},
+    {"tipo": "campo_faltando", "campo": "prazo_entrega"},
+    {"tipo": "ok"}
+  ]
+}

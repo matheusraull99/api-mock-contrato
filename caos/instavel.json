@@ -1,0 +1,12 @@
+{
+  "modo": "probabilidade",
+  "semente": 20261222,
+  "descricao": "Fornecedor instavel. Mesma semente, mesma sequencia de desastres.",
+  "eventos": [
+    {"tipo": "erro_500", "probabilidade": 0.15},
+    {"tipo": "limite_429", "probabilidade": 0.15, "retry_after": 1},
+    {"tipo": "campo_faltando", "probabilidade": 0.1, "campo": "prazo_entrega"},
+    {"tipo": "truncada", "probabilidade": 0.08},
+    {"tipo": "latencia", "probabilidade": 0.25, "ms": 300}
+  ]
+}
