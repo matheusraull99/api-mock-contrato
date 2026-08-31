@@ -1,0 +1,12 @@
+{
+  "id": "PD-000042",
+  "status": "aguardando_estoque",
+  "cnpj_cliente": "12345678000199",
+  "itens": [
+    {"sku": "SKU-10001", "quantidade": 3, "preco_unitario": 129.9, "desconto": 0.1}
+  ],
+  "valor_total": "389.70",
+  "prazoEntrega": 7,
+  "criado_em": "2026-12-19T14:02:11Z",
+  "canal": "portal"
+}
