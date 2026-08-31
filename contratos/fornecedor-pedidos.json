@@ -1,0 +1,183 @@
+{
+  "titulo": "API de Pedidos — Fornecedor Fictício",
+  "versao": "1.4.0",
+  "componentes": {
+    "Item": {
+      "tipo": "objeto",
+      "obrigatorios": ["sku", "quantidade", "preco_unitario"],
+      "adicionais": false,
+      "propriedades": {
+        "sku": {"tipo": "texto", "padrao": "^SKU-[0-9]{5}$", "exemplo": "SKU-10001"},
+        "quantidade": {"tipo": "inteiro", "minimo": 1, "maximo": 999},
+        "preco_unitario": {"tipo": "decimal", "minimo": 0.01, "maximo": 99999.99}
+      }
+    },
+    "Entrega": {
+      "tipo": "objeto",
+      "obrigatorios": ["cep", "prazo_maximo_dias"],
+      "adicionais": false,
+      "propriedades": {
+        "cep": {"tipo": "texto", "padrao": "^[0-9]{8}$", "exemplo": "01310100"},
+        "prazo_maximo_dias": {"tipo": "inteiro", "minimo": 1, "maximo": 60}
+      }
+    },
+    "NovoPedido": {
+      "tipo": "objeto",
+      "obrigatorios": ["cnpj_cliente", "itens", "entrega"],
+      "adicionais": false,
+      "propriedades": {
+        "cnpj_cliente": {"tipo": "texto", "padrao": "^[0-9]{14}$", "exemplo": "12345678000199"},
+        "referencia_externa": {"tipo": "texto", "min_tam": 3, "max_tam": 32, "exemplo": "PED-0001"},
+        "itens": {"tipo": "lista", "min_itens": 1, "max_itens": 50, "itens": {"$ref": "Item"}},
+        "entrega": {"$ref": "Entrega"},
+        "observacao": {"tipo": "texto", "max_tam": 200, "nulo_permitido": true, "exemplo": "sem observacao"}
+      }
+    },
+    "Pedido": {
+      "tipo": "objeto",
+      "obrigatorios": ["id", "status", "cnpj_cliente", "itens", "valor_total", "prazo_entrega", "criado_em"],
+      "adicionais": false,
+      "propriedades": {
+        "id": {"tipo": "texto", "padrao": "^PD-[0-9]{6}$", "exemplo": "PD-000001"},
+        "status": {"tipo": "texto", "enum": ["recebido", "em_separacao", "faturado", "cancelado"]},
+        "cnpj_cliente": {"tipo": "texto", "padrao": "^[0-9]{14}$", "exemplo": "12345678000199"},
+        "itens": {"tipo": "lista", "min_itens": 1, "max_itens": 50, "itens": {"$ref": "Item"}},
+        "valor_total": {"tipo": "decimal", "minimo": 0.01, "maximo": 9999999.99},
+        "prazo_entrega": {"tipo": "inteiro", "minimo": 1, "maximo": 60},
+        "criado_em": {"tipo": "texto", "formato": "data-hora"}
+      }
+    },
+    "Pagina": {
+      "tipo": "objeto",
+      "obrigatorios": ["itens", "pagina", "total"],
+      "adicionais": false,
+      "propriedades": {
+        "itens": {"tipo": "lista", "min_itens": 0, "max_itens": 100, "itens": {"$ref": "Pedido"}},
+        "pagina": {"tipo": "inteiro", "minimo": 1},
+        "total": {"tipo": "inteiro", "minimo": 0}
+      }
+    },
+    "DetalheErro": {
+      "tipo": "objeto",
+      "obrigatorios": ["campo", "problema"],
+      "adicionais": false,
+      "propriedades": {
+        "campo": {"tipo": "texto", "exemplo": "corpo.itens[0].quantidade"},
+        "problema": {"tipo": "texto", "exemplo": "0 abaixo do minimo 1"}
+      }
+    },
+    "Erro": {
+      "tipo": "objeto",
+      "obrigatorios": ["erro", "mensagem"],
+      "adicionais": false,
+      "propriedades": {
+        "erro": {"tipo": "texto", "exemplo": "requisicao_invalida"},
+        "mensagem": {"tipo": "texto", "exemplo": "campo fora do contrato"},
+        "detalhes": {"tipo": "lista", "min_itens": 0, "max_itens": 200, "itens": {"$ref": "DetalheErro"}}
+      }
+    }
+  },
+  "rotas": [
+    {
+      "metodo": "POST",
+      "caminho": "/v1/pedidos",
+      "resumo": "Cria um pedido de compra",
+      "parametros": [
+        {
+          "nome": "X-Api-Key",
+          "em": "cabecalho",
+          "obrigatorio": true,
+          "schema": {"tipo": "texto", "padrao": "^chave-[a-z0-9]{8}$", "exemplo": "chave-a1b2c3d4"}
+        }
+      ],
+      "requisicao": {"schema": {"$ref": "NovoPedido"}},
+      "respostas": {
+        "201": {"schema": {"$ref": "Pedido"}},
+        "400": {"schema": {"$ref": "Erro"}},
+        "429": {"schema": {"$ref": "Erro"}},
+        "500": {"schema": {"$ref": "Erro"}}
+      }
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v1/pedidos/{pedido_id}",
+      "resumo": "Consulta um pedido pelo id",
+      "parametros": [
+        {
+          "nome": "pedido_id",
+          "em": "caminho",
+          "obrigatorio": true,
+          "schema": {"tipo": "texto", "padrao": "^PD-[0-9]{6}$", "exemplo": "PD-000001"}
+        },
+        {
+          "nome": "X-Api-Key",
+          "em": "cabecalho",
+          "obrigatorio": true,
+          "schema": {"tipo": "texto", "padrao": "^chave-[a-z0-9]{8}$", "exemplo": "chave-a1b2c3d4"}
+        }
+      ],
+      "respostas": {
+        "200": {"schema": {"$ref": "Pedido"}},
+        "404": {"schema": {"$ref": "Erro"}},
+        "429": {"schema": {"$ref": "Erro"}},
+        "500": {"schema": {"$ref": "Erro"}}
+      }
+    },
+    {
+      "metodo": "GET",
+      "caminho": "/v1/pedidos",
+      "resumo": "Lista pedidos paginados",
+      "parametros": [
+        {
+          "nome": "pagina",
+          "em": "consulta",
+          "obrigatorio": false,
+          "padrao_valor": 1,
+          "schema": {"tipo": "inteiro", "minimo": 1, "maximo": 500}
+        },
+        {
+          "nome": "status",
+          "em": "consulta",
+          "obrigatorio": false,
+          "schema": {"tipo": "texto", "enum": ["recebido", "em_separacao", "faturado", "cancelado"]}
+        },
+        {
+          "nome": "X-Api-Key",
+          "em": "cabecalho",
+          "obrigatorio": true,
+          "schema": {"tipo": "texto", "padrao": "^chave-[a-z0-9]{8}$", "exemplo": "chave-a1b2c3d4"}
+        }
+      ],
+      "respostas": {
+        "200": {"schema": {"$ref": "Pagina"}},
+        "400": {"schema": {"$ref": "Erro"}},
+        "500": {"schema": {"$ref": "Erro"}}
+      }
+    },
+    {
+      "metodo": "POST",
+      "caminho": "/v1/pedidos/{pedido_id}/cancelar",
+      "resumo": "Cancela um pedido ainda não faturado",
+      "parametros": [
+        {
+          "nome": "pedido_id",
+          "em": "caminho",
+          "obrigatorio": true,
+          "schema": {"tipo": "texto", "padrao": "^PD-[0-9]{6}$", "exemplo": "PD-000001"}
+        },
+        {
+          "nome": "X-Api-Key",
+          "em": "cabecalho",
+          "obrigatorio": true,
+          "schema": {"tipo": "texto", "padrao": "^chave-[a-z0-9]{8}$", "exemplo": "chave-a1b2c3d4"}
+        }
+      ],
+      "respostas": {
+        "200": {"schema": {"$ref": "Pedido"}},
+        "404": {"schema": {"$ref": "Erro"}},
+        "409": {"schema": {"$ref": "Erro"}},
+        "500": {"schema": {"$ref": "Erro"}}
+      }
+    }
+  ]
+}
